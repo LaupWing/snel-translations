@@ -116,6 +116,21 @@ class UrlGenerator {
 	}
 
 	/**
+	 * Remove every snel_notrans param from a raw query string. It is a one-shot
+	 * flag for the fallback toast and must never travel into another URL.
+	 */
+	public static function stripNotrans( string $query ): string {
+		if ( $query === '' ) {
+			return '';
+		}
+		$parts = array_filter(
+			explode( '&', $query ),
+			static fn( $p ) => $p !== '' && strpos( $p, 'snel_notrans=' ) !== 0 && $p !== 'snel_notrans'
+		);
+		return implode( '&', $parts );
+	}
+
+	/**
 	 * Swap the language prefix on the current request URI (non-singular pages).
 	 * Also swaps a translated CPT archive segment, so /en/ai-services/ ↔
 	 * /ai-diensten/ — the prefix alone isn't the whole difference.
@@ -127,7 +142,7 @@ class UrlGenerator {
 
 		$request = $_SERVER['REQUEST_URI'] ?? '/';
 		$path    = (string) wp_parse_url( $request, PHP_URL_PATH );
-		$query   = (string) wp_parse_url( $request, PHP_URL_QUERY );
+		$query   = self::stripNotrans( (string) wp_parse_url( $request, PHP_URL_QUERY ) );
 
 		$non_default = array_diff( $langs, [ $default ] );
 		if ( ! empty( $non_default ) ) {

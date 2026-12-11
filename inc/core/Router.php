@@ -460,7 +460,9 @@ class Router {
 			return; // same URL apart from the slash — redirect_canonical's job
 		}
 
-		$query = (string) wp_parse_url( $request, PHP_URL_QUERY );
+		// Drop any snel_notrans already in the URL: re-appending it on every hop
+		// gave bots (no JS to strip it) an endless chain of unique, uncached URLs.
+		$query = UrlGenerator::stripNotrans( (string) wp_parse_url( $request, PHP_URL_QUERY ) );
 		if ( ! self::$swappedTarget && self::$fallbackLang ) {
 			// FallbackNotice reads this on the landing page: shows a "not
 			// translated yet" toast, then strips the param from the URL.
